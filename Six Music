@@ -1,0 +1,81 @@
+import React, { useState, useRef, useEffect } from 'react';
+
+const AudioPlayer = ({ currentTrack, onNext, onPrevious }) => {
+  const audioRef = useRef(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
+
+  // Controlar Play / Pause
+  const togglePlay = () => {
+    if (isPlaying) {
+      audioRef.current.pause();
+    } else {
+      audioRef.current.play();
+    }
+    setIsPlaying(!isPlaying);
+  };
+
+  // Actualizar el progreso del tiempo
+  const handleTimeUpdate = () => {
+    setCurrentTime(audioRef.current.currentTime);
+  };
+
+  // Cargar metadatos cuando cambia la canción
+  const handleLoadedMetadata = () => {
+    setDuration(audioRef.current.duration);
+  };
+
+  // Adelantar o retrasar la canción mediante la barra
+  const handleScrub = (value) => {
+    audioRef.current.currentTime = value;
+    setCurrentTime(value);
+  };
+
+  // Auto-reproducir si cambia de canción
+  useEffect(() => {
+    if (currentTrack && audioRef.current) {
+      audioRef.current.load();
+      audioRef.current.play();
+      setIsPlaying(true);
+    }
+  }, [currentTrack]);
+
+  if (!currentTrack) return <div className="no-track">Selecciona una canción</div>;
+
+  return (
+    <div className="player-container">
+      <audio 
+        ref={audioRef} 
+        src={currentTrack.url} 
+        onTimeUpdate={handleTimeUpdate}
+        onLoadedMetadata={handleLoadedMetadata}
+        onEnded={onNext}
+      />
+      
+      <div className="track-info">
+        <h4>{currentTrack.title}</h4>
+        <p>{currentTrack.artist}</p>
+      </div>
+
+      <div className="controls">
+        <button onClick={onPrevious}>⏮</button>
+        <button onClick={togglePlay}>{isPlaying ? '⏸' : '▶'}</button>
+        <button onClick={onNext}>⏭</button>
+      </div>
+
+      <div className="progress-bar">
+        <span>{Math.floor(currentTime)}s</span>
+        <input 
+          type="range" 
+          value={currentTime} 
+          max={duration || 100} 
+          onChange={(e) => handleScrub(e.target.value)} 
+        />
+        <span>{Math.floor(duration)}s</span>
+      </div>
+    </div>
+  );
+};
+
+export default AudioPlayer;
